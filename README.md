@@ -4,11 +4,11 @@ Made for 1.12 and for 1.14 client, showing raid attendance base on raid-helper s
 
 **Loot Eligibility:**
 
-<img width="866" height="718" alt="Loot Eligibility:" src="https://github.com/user-attachments/assets/caeeb7bf-7563-4a94-a47f-0127347d9007" />
+<img width="866" height="749" alt="Loot Eligibility:" src="https://github.com/user-attachments/assets/686116ed-297c-4d77-ad70-613b9bdb0285" />
 
 **Signup Status**
 
-<img width="867" height="722" alt="Signup Status" src="https://github.com/user-attachments/assets/e084acd5-7349-4a8a-9446-dbe7bbbccad8" />
+<img width="870" height="750" alt="Signup Status" src="https://github.com/user-attachments/assets/c73a7760-8f74-4567-b7b4-b2725b329ec9" />
 
 ## Installation
 
