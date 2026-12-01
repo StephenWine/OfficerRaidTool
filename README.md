@@ -18,8 +18,8 @@ Made for 1.12 and for 1.14 client, showing raid attendance base on raid-helper s
 
 ## Features
 
-• **Raid-Helper Import**: Paste Raid-Helper JSON or text exports directly in-game to automatically sort players by class and role (TANK, HEALER, DPS, LATE, TENTATIVE, ABSENCE).
-• **Loot Eligibility Check**: Splits the current raid roster into Loot Eligible and No Loot lists, flagging unsigned players, late signups, and loot-banned members.
-• **Status & Penalty Flags**: Quick checkboxes to mark players as LB (Loot Banned, saved across raids), NS (Not Show Up), or LW (Late Without Notice).
-• **Raid & Officer Sync**: Automatically syncs signups and flag updates across the raid/party (ORT_SYNC), restricted to Guild Officers and Raid Leaders/Assistants.
-• **Attendance Export**: Generates a timestamped attendance report categorized by signup and arrival status, ready to copy (Ctrl+C) or export to file.
+- **Raid-Helper Import**: Paste Raid-Helper JSON or text exports directly in-game to automatically sort players by class and role (TANK, HEALER, DPS, LATE, TENTATIVE, ABSENCE).
+- **Loot Eligibility Check**: Splits the current raid roster into Loot Eligible and No Loot lists, flagging unsigned players, late signups, and loot-banned members.
+- **Status & Penalty Flags**: Quick checkboxes to mark players as LB (Loot Banned, saved across raids), NS (Not Show Up), or LW (Late Without Notice).
+- **Raid & Officer Sync**: Automatically syncs signups and flag updates across the raid/party (ORT_SYNC), restricted to Guild Officers and Raid Leaders/Assistants.
+- **Attendance Export**: Generates a timestamped attendance report categorized by signup and arrival status, ready to copy (Ctrl+C) or export to file.
