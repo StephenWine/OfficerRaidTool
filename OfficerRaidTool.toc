@@ -1,8 +1,7 @@
-## Interface: 11505
-## Interface-Vanilla: 11200
+## Interface: 11404
 ## Title: OfficerRaidTool
-## Notes: Officer Raid Signup, Loot Eligibility & Attendance Tracker (1.12 & 1.14+)
-## Author: OfficerRaidTool
+## Notes: Raid attendance and loot eligibility tool
+## Author: Thatiana
 ## Version: 1.0
 ## SavedVariables: OfficerRaidToolDB
 

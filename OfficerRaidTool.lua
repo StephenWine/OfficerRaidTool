@@ -3,6 +3,13 @@ local ORT = OfficerRaidTool
 ORT.IS_CLASSIC = (WOW_PROJECT_ID ~= nil)
 local BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
 local gfind = string.gmatch or string.gfind
+if not table.getn then
+    table.getn = function(t)
+        local n = 0
+        for _ in ipairs(t) do n = n + 1 end
+        return n
+    end
+end
 
 if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
     C_ChatInfo.RegisterAddonMessagePrefix("ORT_SYNC")
@@ -1470,26 +1477,37 @@ function ORT:ToggleUI()
 end
 
 local evFrame = CreateFrame("Frame")
-evFrame:RegisterEvent("ADDON_LOADED")
-evFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
-evFrame:RegisterEvent("RAID_ROSTER_UPDATE")
-evFrame:RegisterEvent("PARTY_MEMBERS_CHANGED")
-evFrame:RegisterEvent("CHAT_MSG_ADDON")
-evFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+local function SafeRegisterEvent(frame, ev)
+    pcall(frame.RegisterEvent, frame, ev)
+end
 
-evFrame:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
-    if event == "ADDON_LOADED" and arg1 == "OfficerRaidTool" then
+SafeRegisterEvent(evFrame, "ADDON_LOADED")
+SafeRegisterEvent(evFrame, "GROUP_ROSTER_UPDATE")
+SafeRegisterEvent(evFrame, "RAID_ROSTER_UPDATE")
+SafeRegisterEvent(evFrame, "PARTY_MEMBERS_CHANGED")
+SafeRegisterEvent(evFrame, "CHAT_MSG_ADDON")
+SafeRegisterEvent(evFrame, "PLAYER_ENTERING_WORLD")
+
+evFrame:SetScript("OnEvent", function(a1, a2, a3, a4, a5, a6)
+    local ev, p1, p2, p3, p4
+    if type(a1) == "table" and type(a2) == "string" then
+        ev, p1, p2, p3, p4 = a2, a3, a4, a5, a6
+    else
+        ev, p1, p2, p3, p4 = event, arg1, arg2, arg3, arg4
+    end
+
+    if ev == "ADDON_LOADED" and p1 == "OfficerRaidTool" then
         OfficerRaidToolDB = OfficerRaidToolDB or {}
         OfficerRaidToolDB.signups = OfficerRaidToolDB.signups or {}
         OfficerRaidToolDB.lootBanned = OfficerRaidToolDB.lootBanned or {}
         if OfficerRaidToolDB.raidMC == nil then OfficerRaidToolDB.raidMC = true end
         if OfficerRaidToolDB.raidOny == nil then OfficerRaidToolDB.raidOny = false end
         DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[OfficerRaidTool]|r Loaded! Type |cffffd100/ort|r to open.")
-    elseif event == "CHAT_MSG_ADDON" then
-        HandleSyncMessage(arg1, arg2, arg3, arg4)
-    elseif event == "PLAYER_ENTERING_WORLD" then
+    elseif ev == "CHAT_MSG_ADDON" then
+        HandleSyncMessage(p1, p2, p3, p4)
+    elseif ev == "PLAYER_ENTERING_WORLD" then
         ORT:RequestSync()
-    elseif event == "GROUP_ROSTER_UPDATE" or event == "RAID_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" then
+    elseif ev == "GROUP_ROSTER_UPDATE" or ev == "RAID_ROSTER_UPDATE" or ev == "PARTY_MEMBERS_CHANGED" then
         ORT:RefreshUI()
     end
 end)
