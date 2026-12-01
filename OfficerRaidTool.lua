@@ -667,18 +667,30 @@ local function SortByClassAndName(a, b)
     return (a.name or "") < (b.name or "")
 end
 
+local RAID_DEFS = {
+    { key = "raidMC",   tag = "MC",   name = "Molten Core",        label = "Molten Core", row = 1, col = 1 },
+    { key = "raidOny",  tag = "ONY",  name = "Onyxia's Lair",      label = "Onyxia's Lair", row = 1, col = 2 },
+    { key = "raidBWL",  tag = "BWL",  name = "Blackwing Lair",     label = "BWL",         row = 1, col = 3 },
+    { key = "raidZG",   tag = "ZG",   name = "Zul'Gurub",          label = "ZG",          row = 1, col = 4 },
+    { key = "raidAQ20", tag = "AQ20", name = "Ruins of Ahn'Qiraj", label = "AQ 20",       row = 2, col = 1 },
+    { key = "raidAQ40", tag = "AQ40", name = "Temple of Ahn'Qiraj",label = "AQ 40",       row = 2, col = 2 },
+    { key = "raidNaxx", tag = "NAXX", name = "Naxxramas",          label = "Naxx",        row = 2, col = 3 },
+}
+
 function ORT:GetRaidTag()
     local tags = {}
-    if OfficerRaidToolDB.raidMC then table.insert(tags, "MC") end
-    if OfficerRaidToolDB.raidOny then table.insert(tags, "ONY") end
+    for _, rd in ipairs(RAID_DEFS) do
+        if OfficerRaidToolDB[rd.key] then table.insert(tags, rd.tag) end
+    end
     if table.getn(tags) == 0 then return "NONE" end
     return table.concat(tags, "_")
 end
 
 function ORT:GetRaidFullNames()
     local names = {}
-    if OfficerRaidToolDB.raidMC then table.insert(names, "Molten Core") end
-    if OfficerRaidToolDB.raidOny then table.insert(names, "Onyxia's Lair") end
+    for _, rd in ipairs(RAID_DEFS) do
+        if OfficerRaidToolDB[rd.key] then table.insert(names, rd.name) end
+    end
     if table.getn(names) == 0 then return "No Raid Selected" end
     return table.concat(names, " + ")
 end
@@ -686,7 +698,7 @@ end
 function ORT:RecordAttendance()
     local tag = self:GetRaidTag()
     if tag == "NONE" then
-        DEFAULT_CHAT_FRAME:AddMessage("|cffff5252[OfficerRaidTool]|r Please check at least one raid (Molten Core or Onyxia's Lair)!")
+        DEFAULT_CHAT_FRAME:AddMessage("|cffff5252[OfficerRaidTool]|r Please check at least one raid!")
         return
     end
 
@@ -787,15 +799,13 @@ function ORT:RecordAttendance()
 
     if type(WriteCustomFile) == "function" then
         WriteCustomFile(fileName, fullText)
-        DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[OfficerRaidTool]|r Saved to |cffffd100CustomData\\" .. fileName .. "|r!")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[OfficerRaidTool]|r Attendance saved to |cffffd100CustomData\\" .. fileName .. "|r!")
     elseif type(ExportFile) == "function" then
         ExportFile(fileName, fullText)
-        DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[OfficerRaidTool]|r Exported: |cffffd100" .. fileName .. "|r")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[OfficerRaidTool]|r Attendance saved: |cffffd100" .. fileName .. "|r!")
     else
-        DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[OfficerRaidTool]|r Attendance recorded: |cffffd100" .. fileName .. "|r")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[OfficerRaidTool]|r Attendance saved: |cffffd100" .. fileName .. "|r!")
     end
-
-    self:ShowTextModal("Attendance: " .. fileName, fullText, false)
 end
 local mainFrame, lootPage, signupPage, textModal, textModalEdit, textModalTitle
 local tabLoot, tabSignup
@@ -1109,16 +1119,15 @@ function ORT:RefreshUI()
 end
 local function SelectTab(idx)
     activeTab = idx
+    if PanelTemplates_SetTab then
+        PanelTemplates_SetTab(mainFrame, idx)
+    end
     if idx == 1 then
         lootPage:Show()
         signupPage:Hide()
-        tabLoot:SetBackdropBorderColor(1, 0.82, 0, 1)
-        tabSignup:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
     else
         lootPage:Hide()
         signupPage:Show()
-        tabLoot:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
-        tabSignup:SetBackdropBorderColor(1, 0.82, 0, 1)
     end
     ORT:RefreshUI()
 end
@@ -1264,32 +1273,38 @@ local function BuildMainUI()
     local closeBtn = CreateFrame("Button", nil, mainFrame, "UIPanelCloseButton")
     closeBtn:SetPoint("TOPRIGHT", mainFrame, "TOPRIGHT", -5, -5)
 
-    local function MakeTab(label, xOffset, idx)
-        local b = CreateFrame("Button", nil, mainFrame, BACKDROP_TEMPLATE)
-        b:SetWidth(135)
-        b:SetHeight(24)
-        b:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", xOffset, -38)
-        b:SetBackdrop({
-            bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true, tileSize = 16, edgeSize = 10,
-            insets = { left = 2, right = 2, top = 2, bottom = 2 }
-        })
-        b:SetBackdropColor(0.15, 0.15, 0.2, 0.95)
-        local t = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        t:SetPoint("CENTER", b, "CENTER", 0, 0)
-        t:SetText(label)
-        b:SetScript("OnClick", function() SelectTab(idx) end)
-        return b
+    mainFrame.numTabs = 2
+
+    tabLoot = CreateFrame("Button", "OfficerRaidToolFrameTab1", mainFrame, "CharacterFrameTabButtonTemplate")
+    tabLoot:SetID(1)
+    tabLoot:SetText("Raid Loot Check")
+    tabLoot:SetPoint("TOPLEFT", mainFrame, "BOTTOMLEFT", 12, 5)
+    tabLoot:SetScript("OnClick", function() SelectTab(1) end)
+    if PanelTemplates_TabResize then
+        if ORT.IS_CLASSIC then
+            PanelTemplates_TabResize(tabLoot, 0)
+        else
+            PanelTemplates_TabResize(0, tabLoot)
+        end
     end
 
-    tabLoot = MakeTab("Raid Loot Check", 18, 1)
-    tabSignup = MakeTab("Raid Signups", 158, 2)
+    tabSignup = CreateFrame("Button", "OfficerRaidToolFrameTab2", mainFrame, "CharacterFrameTabButtonTemplate")
+    tabSignup:SetID(2)
+    tabSignup:SetText("Raid Signups")
+    tabSignup:SetPoint("LEFT", tabLoot, "RIGHT", -15, 0)
+    tabSignup:SetScript("OnClick", function() SelectTab(2) end)
+    if PanelTemplates_TabResize then
+        if ORT.IS_CLASSIC then
+            PanelTemplates_TabResize(tabSignup, 0)
+        else
+            PanelTemplates_TabResize(0, tabSignup)
+        end
+    end
 
     local syncBtn = CreateFrame("Button", nil, mainFrame, "UIPanelButtonTemplate")
-    syncBtn:SetWidth(85)
-    syncBtn:SetHeight(22)
-    syncBtn:SetPoint("TOPRIGHT", mainFrame, "TOPRIGHT", -18, -39)
+    syncBtn:SetWidth(80)
+    syncBtn:SetHeight(20)
+    syncBtn:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 16, -12)
     syncBtn:SetText("Sync Now")
     syncBtn:SetScript("OnClick", function()
         ORT:RequestSync()
@@ -1297,54 +1312,51 @@ local function BuildMainUI()
     end)
 
     lootPage = CreateFrame("Frame", nil, mainFrame)
-    lootPage:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 14, -68)
+    lootPage:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 14, -38)
     lootPage:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -14, 14)
 
-     local cbMC = CreateFrame("CheckButton", "ORT_CheckMC", lootPage, "UICheckButtonTemplate")
-    cbMC:SetWidth(24); cbMC:SetHeight(24)
-    cbMC:SetPoint("TOPLEFT", lootPage, "TOPLEFT", 6, -4)
-    local mcText = getglobal("ORT_CheckMCText")
-    if mcText then mcText:SetText("Molten Core") end
-    cbMC:SetChecked(OfficerRaidToolDB.raidMC)
-    cbMC:SetScript("OnClick", function()
-        OfficerRaidToolDB.raidMC = (cbMC:GetChecked() == 1 or cbMC:GetChecked() == true)
-    end)
-
-    local cbOny = CreateFrame("CheckButton", "ORT_CheckOny", lootPage, "UICheckButtonTemplate")
-    cbOny:SetWidth(24); cbOny:SetHeight(24)
-    cbOny:SetPoint("LEFT", cbMC, "RIGHT", 110, 0)
-    local onyText = getglobal("ORT_CheckOnyText")
-    if onyText then onyText:SetText("Onyxia's Lair") end
-    cbOny:SetChecked(OfficerRaidToolDB.raidOny)
-    cbOny:SetScript("OnClick", function()
-        OfficerRaidToolDB.raidOny = (cbOny:GetChecked() == 1 or cbOny:GetChecked() == true)
-    end)
+    local colOffsets = { 6, 118, 224, 286 }
+    local rowY = { -2, -24 }
+    for _, rd in ipairs(RAID_DEFS) do
+        local cbName = "ORT_Check_" .. rd.tag
+        local cb = CreateFrame("CheckButton", cbName, lootPage, "UICheckButtonTemplate")
+        cb:SetWidth(22)
+        cb:SetHeight(22)
+        cb:SetPoint("TOPLEFT", lootPage, "TOPLEFT", colOffsets[rd.col], rowY[rd.row])
+        local txtObj = getglobal(cbName .. "Text")
+        if txtObj then txtObj:SetText(rd.label) end
+        cb:SetChecked(OfficerRaidToolDB[rd.key])
+        local dbKey = rd.key
+        cb:SetScript("OnClick", function()
+            OfficerRaidToolDB[dbKey] = (cb:GetChecked() == 1 or cb:GetChecked() == true)
+        end)
+    end
 
     local recBtn = CreateFrame("Button", nil, lootPage, "UIPanelButtonTemplate")
-    recBtn:SetWidth(145)
+    recBtn:SetWidth(140)
     recBtn:SetHeight(24)
-    recBtn:SetPoint("TOPRIGHT", lootPage, "TOPRIGHT", -6, -4)
+    recBtn:SetPoint("TOPRIGHT", lootPage, "TOPRIGHT", -6, -8)
     recBtn:SetText("Record Attendance")
     recBtn:SetScript("OnClick", function() ORT:RecordAttendance() end)
 
     lootPage.noLootTitle = lootPage:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    lootPage.noLootTitle:SetPoint("TOPLEFT", lootPage, "TOPLEFT", 8, -36)
+    lootPage.noLootTitle:SetPoint("TOPLEFT", lootPage, "TOPLEFT", 8, -54)
 
     lootPage.yesLootTitle = lootPage:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    lootPage.yesLootTitle:SetPoint("TOPLEFT", lootPage, "TOPLEFT", 282, -36)
+    lootPage.yesLootTitle:SetPoint("TOPLEFT", lootPage, "TOPLEFT", 282, -54)
 
-    local box1, sf1, ch1 = CreateScrollArea(lootPage, 264, 305, 6, -54)
+    local box1, sf1, ch1 = CreateScrollArea(lootPage, 264, 315, 6, -72)
     lootPage.noLootBox = box1
     lootPage.noLootSF = sf1
     lootPage.noLootChild = ch1
 
-    local box2, sf2, ch2 = CreateScrollArea(lootPage, 264, 305, 280, -54)
+    local box2, sf2, ch2 = CreateScrollArea(lootPage, 264, 315, 280, -72)
     lootPage.yesLootBox = box2
     lootPage.yesLootSF = sf2
     lootPage.yesLootChild = ch2
 
     signupPage = CreateFrame("Frame", nil, mainFrame)
-    signupPage:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 14, -68)
+    signupPage:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 14, -38)
     signupPage:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -14, 14)
     signupPage:Hide()
 
@@ -1411,21 +1423,21 @@ local function BuildMainUI()
         local colW = math.floor((innerW - 22) / 2)
         local rightX = 6 + colW + 10
 
-        local lootH = math.max(120, h - 145)
+        local lootH = math.max(120, h - 132)
         lootPage.yesLootTitle:ClearAllPoints()
-        lootPage.yesLootTitle:SetPoint("TOPLEFT", lootPage, "TOPLEFT", rightX + 2, -36)
+        lootPage.yesLootTitle:SetPoint("TOPLEFT", lootPage, "TOPLEFT", rightX + 2, -54)
 
         lootPage.noLootBox:SetWidth(colW)
         lootPage.noLootBox:SetHeight(lootH)
         lootPage.noLootChild:SetWidth(colW - 28)
 
         lootPage.yesLootBox:ClearAllPoints()
-        lootPage.yesLootBox:SetPoint("TOPLEFT", lootPage, "TOPLEFT", rightX, -54)
+        lootPage.yesLootBox:SetPoint("TOPLEFT", lootPage, "TOPLEFT", rightX, -72)
         lootPage.yesLootBox:SetWidth(colW)
         lootPage.yesLootBox:SetHeight(lootH)
         lootPage.yesLootChild:SetWidth(colW - 28)
 
-        local sigH = math.max(120, h - 128)
+        local sigH = math.max(120, h - 98)
         signupPage.leftBox:SetWidth(colW)
         signupPage.leftBox:SetHeight(sigH)
         signupPage.leftChild:SetWidth(colW - 28)
