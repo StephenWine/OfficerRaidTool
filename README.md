@@ -2,6 +2,14 @@
 
 Made for 1.12 and for 1.14 client, showing raid attendance base on raid-helper sign up.
 
+**Loot Eligibility:**
+
+<img width="866" height="718" alt="Loot Eligibility:" src="https://github.com/user-attachments/assets/caeeb7bf-7563-4a94-a47f-0127347d9007" />
+
+**Signup Status**
+
+<img width="867" height="722" alt="Signup Status" src="https://github.com/user-attachments/assets/e084acd5-7349-4a8a-9446-dbe7bbbccad8" />
+
 ## Installation
 
 1. Click the green **Code** button above and select **Download ZIP**.
